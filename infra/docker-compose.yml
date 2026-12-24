@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: safeher-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-safeher_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-safeher_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-safeher_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - safeher_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-safeher_dev} -d ${POSTGRES_DB:-safeher_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: safeher-redis
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-safeher_redis_password}", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - safeher_redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-safeher_redis_password} ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: safeher-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  safeher_pgdata:
+  safeher_redisdata:

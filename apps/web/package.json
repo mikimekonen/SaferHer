@@ -1,0 +1,36 @@
+{
+  "name": "@safeher/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src e2e playwright.config.ts",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@safeher/i18n": "*",
+    "@safeher/shared": "*",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.92.0",
+    "next": "^16.5.1",
+    "next-intl": "^4.17.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.1.2",
+    "eslint": "^9.22.0",
+    "eslint-config-next": "^16.5.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.7.2"
+  }
+}

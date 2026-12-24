@@ -1,0 +1,28 @@
+services:
+  postgres-test:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: safeher-postgres-test
+    environment:
+      POSTGRES_USER: safeher_test
+      POSTGRES_PASSWORD: safeher_test_password
+      POSTGRES_DB: safeher_test_db
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safeher_test -d safeher_test_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis-test:
+    image: redis:7-alpine
+    container_name: safeher-redis-test
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

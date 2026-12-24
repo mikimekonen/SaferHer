@@ -1,0 +1,768 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Locale {
+  en
+  am
+  om
+}
+
+enum AccountStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum ClientPlatform {
+  web
+  mobile
+}
+
+enum AuthTokenPurpose {
+  PHONE_VERIFICATION
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum ContactVerificationStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  EXPIRED
+  OPTED_OUT
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  PUSH
+}
+
+enum NotificationCategory {
+  SOS
+  JOURNEY
+  CONTACT_VERIFICATION
+  SECURITY
+  ACCOUNT
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+  READ
+}
+
+enum SosAlertStatus {
+  ARMED
+  CREATED
+  QUEUED
+  DISPATCHING
+  SUBMITTED
+  PROVIDER_ACCEPTED
+  DELIVERED
+  PARTIALLY_DELIVERED
+  FAILED
+  CANCELLED
+  RESOLVED
+}
+
+enum SosTriggerMode {
+  HOLD_BUTTON
+  KEYBOARD_CONFIRM
+  MISSED_CHECKIN
+}
+
+enum SosSource {
+  WEB
+  WEB_OFFLINE_SYNC
+  MOBILE
+  JOURNEY_ESCALATION
+}
+
+enum AlertRecipientStatus {
+  PENDING
+  QUEUED
+  SUBMITTED
+  PROVIDER_ACCEPTED
+  DELIVERED
+  FAILED
+  OPTED_OUT
+}
+
+enum DeliveryAttemptStatus {
+  INITIATED
+  SUBMITTED
+  PROVIDER_ACCEPTED
+  DELIVERED
+  FAILED
+}
+
+enum JourneyStatus {
+  PLANNED
+  ACTIVE
+  CHECKIN_OVERDUE
+  ESCALATED
+  COMPLETED
+  CANCELLED
+}
+
+enum CheckinStatus {
+  SCHEDULED
+  REMINDED
+  CONFIRMED
+  MISSED
+  ESCALATED
+}
+
+enum SupportCategory {
+  SHELTER
+  LEGAL_AID
+  MEDICAL
+  COUNSELING
+  HOTLINE
+  COMMUNITY_SUPPORT
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING_REVIEW
+  VERIFIED
+  SUSPENDED
+}
+
+enum ConsentType {
+  TERMS_AND_PRIVACY
+  AGE_18_PLUS_CONFIRMATION
+  LOCATION_SHARING_SOS
+  LOCATION_SHARING_JOURNEY
+  TRUSTED_CONTACT_DISPATCH
+}
+
+enum DataExportStatus {
+  PENDING
+  PROCESSING
+  READY
+  EXPIRED
+  FAILED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PENDING
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentProvider {
+  SANDBOX
+  CHAPA
+  TELEBIRR
+}
+
+enum PaymentTransactionStatus {
+  INITIATED
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum AdminStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum ActorType {
+  USER
+  ADMIN
+  SYSTEM
+}
+
+model User {
+  id               String        @id @default(uuid()) @db.Uuid
+  emailEncrypted   String?       @map("email_encrypted")
+  emailBlindIndex  String?       @unique @map("email_blind_index") @db.VarChar(64)
+  phoneEncrypted   String?       @map("phone_encrypted")
+  phoneBlindIndex  String?       @unique @map("phone_blind_index") @db.VarChar(64)
+  passwordHash     String        @map("password_hash")
+  isEmailVerified  Boolean       @default(false) @map("is_email_verified")
+  isPhoneVerified  Boolean       @default(false) @map("is_phone_verified")
+  isAdultConfirmed Boolean       @default(false) @map("is_adult_confirmed")
+  accountStatus    AccountStatus @default(PENDING_VERIFICATION) @map("account_status")
+  preferredLocale  Locale        @default(en) @map("preferred_locale")
+  keyVersion       Int           @default(1) @map("key_version")
+  deletedAt        DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile                 UserProfile?
+  privacySettings         PrivacySettings?
+  sessions                UserSession[]
+  authTokens              AuthToken[]
+  consents                UserConsent[]
+  dataExports             DataExportRequest[]
+  trustedContacts         TrustedContact[]
+  sosAlerts               SosAlert[]
+  journeys                Journey[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+  subscriptions           Subscription[]
+  paymentTransactions     PaymentTransaction[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id                     String   @id @default(uuid()) @db.Uuid
+  userId                 String   @unique @map("user_id") @db.Uuid
+  displayNameEncrypted   String?  @map("display_name_encrypted")
+  city                   String?  @db.VarChar(100)
+  subCity                String?  @map("sub_city") @db.VarChar(100)
+  userCategory String? @map("user_category") @db.VarChar(30)
+  categoryDetailsEncrypted String? @map("category_details_encrypted")
+  emergencyNoteEncrypted String?  @map("emergency_note_encrypted")
+  keyVersion             Int      @default(1) @map("key_version")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model UserSession {
+  id               String         @id @default(uuid()) @db.Uuid
+  userId           String         @map("user_id") @db.Uuid
+  refreshTokenHash String         @unique @map("refresh_token_hash") @db.VarChar(64)
+  tokenFamilyId    String         @map("token_family_id") @db.Uuid
+  clientPlatform   ClientPlatform @map("client_platform")
+  userAgentHash    String?        @map("user_agent_hash") @db.VarChar(64)
+  ipPrefix         String?        @map("ip_prefix") @db.VarChar(64)
+  isRevoked        Boolean        @default(false) @map("is_revoked")
+  revokedAt        DateTime?      @map("revoked_at") @db.Timestamptz(6)
+  expiresAt        DateTime       @map("expires_at") @db.Timestamptz(6)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRevoked])
+  @@index([tokenFamilyId])
+  @@map("user_sessions")
+}
+
+model AuthToken {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  purpose    AuthTokenPurpose
+  tokenHash  String           @unique @map("token_hash") @db.VarChar(64)
+  expiresAt  DateTime         @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime?        @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("auth_tokens")
+}
+
+model TrustedContact {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  userId             String                    @map("user_id") @db.Uuid
+  nameEncrypted      String                    @map("name_encrypted")
+  relationship       String                    @db.VarChar(60)
+  phoneEncrypted     String?                   @map("phone_encrypted")
+  phoneBlindIndex    String?                   @map("phone_blind_index") @db.VarChar(64)
+  emailEncrypted     String?                   @map("email_encrypted")
+  emailBlindIndex    String?                   @map("email_blind_index") @db.VarChar(64)
+  preferredChannel   NotificationChannel       @default(SMS) @map("preferred_channel")
+  verificationStatus ContactVerificationStatus @default(PENDING_VERIFICATION) @map("verification_status")
+  canReceiveSos      Boolean                   @default(true) @map("can_receive_sos")
+  canReceiveJourney  Boolean                   @default(true) @map("can_receive_journey")
+  optedOut           Boolean                   @default(false) @map("opted_out")
+  priorityOrder      Int                       @default(1) @map("priority_order")
+  keyVersion         Int                       @default(1) @map("key_version")
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifications   ContactVerification[]
+  alertRecipients AlertRecipient[]
+  journeySelections JourneyContact[]
+
+  @@unique([userId, phoneBlindIndex])
+  @@unique([userId, emailBlindIndex])
+  @@index([phoneBlindIndex])
+  @@index([emailBlindIndex])
+  @@map("trusted_contacts")
+}
+
+model ContactVerification {
+  id           String                    @id @default(uuid()) @db.Uuid
+  contactId    String                    @map("contact_id") @db.Uuid
+  channel      NotificationChannel
+  tokenHash    String                    @unique @map("token_hash") @db.VarChar(64)
+  status       ContactVerificationStatus @default(PENDING_VERIFICATION)
+  attemptCount Int                       @default(0) @map("attempt_count")
+  expiresAt    DateTime                  @map("expires_at") @db.Timestamptz(6)
+  verifiedAt   DateTime?                 @map("verified_at") @db.Timestamptz(6)
+  createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contact TrustedContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([contactId, status])
+  @@map("contact_verifications")
+}
+
+model SosAlert {
+  id                String         @id @default(uuid()) @db.Uuid
+  userId            String         @map("user_id") @db.Uuid
+  clientAlertUuid   String         @map("client_alert_uuid") @db.Uuid
+  journeyId         String?        @map("journey_id") @db.Uuid
+  source            SosSource
+  currentStatus     SosAlertStatus @default(CREATED) @map("current_status")
+  triggerMode       SosTriggerMode @map("trigger_mode")
+  locationEncrypted String?        @map("location_encrypted")
+  accuracyMeters    Int?           @map("accuracy_meters")
+  userNoteEncrypted String?        @map("user_note_encrypted")
+  keyVersion        Int            @default(1) @map("key_version")
+  triggeredAt       DateTime       @default(now()) @map("triggered_at") @db.Timestamptz(6)
+  cancelledAt       DateTime?      @map("cancelled_at") @db.Timestamptz(6)
+  resolvedAt        DateTime?      @map("resolved_at") @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  journey     Journey?         @relation(fields: [journeyId], references: [id], onDelete: SetNull)
+  stateEvents SosStateEvent[]
+  recipients  AlertRecipient[]
+
+  @@unique([userId, clientAlertUuid])
+  @@index([userId, triggeredAt(sort: Desc)])
+  @@map("sos_alerts")
+}
+
+model SosStateEvent {
+  id         String          @id @default(uuid()) @db.Uuid
+  alertId    String          @map("alert_id") @db.Uuid
+  fromStatus SosAlertStatus? @map("from_status")
+  toStatus   SosAlertStatus  @map("to_status")
+  reason     String?         @db.VarChar(255)
+  metadata   Json?
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  alert SosAlert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  @@index([alertId, createdAt])
+  @@map("sos_state_events")
+}
+
+model AlertRecipient {
+  id                     String               @id @default(uuid()) @db.Uuid
+  alertId                String               @map("alert_id") @db.Uuid
+  trustedContactId       String?              @map("trusted_contact_id") @db.Uuid
+  recipientLabelSnapshot String               @map("recipient_label_snapshot") @db.VarChar(120)
+  channel                NotificationChannel
+  deliveryStatus         AlertRecipientStatus @default(PENDING) @map("delivery_status")
+  attemptCount           Int                  @default(0) @map("attempt_count")
+  lastAttemptAt          DateTime?            @map("last_attempt_at") @db.Timestamptz(6)
+  deliveredAt            DateTime?            @map("delivered_at") @db.Timestamptz(6)
+  createdAt              DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  alert           SosAlert               @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  trustedContact  TrustedContact?        @relation(fields: [trustedContactId], references: [id], onDelete: SetNull)
+  deliveryAttempts AlertDeliveryAttempt[]
+
+  @@unique([alertId, trustedContactId])
+  @@map("alert_recipients")
+}
+
+model AlertDeliveryAttempt {
+  id                String                @id @default(uuid()) @db.Uuid
+  alertRecipientId  String                @map("alert_recipient_id") @db.Uuid
+  attemptNumber     Int                   @map("attempt_number")
+  providerName      String                @map("provider_name") @db.VarChar(60)
+  providerMessageId String?               @map("provider_message_id") @db.VarChar(120)
+  status            DeliveryAttemptStatus
+  failureCode       String?               @map("failure_code") @db.VarChar(80)
+  failureReason     String?               @map("failure_reason") @db.VarChar(255)
+  attemptedAt       DateTime              @default(now()) @map("attempted_at") @db.Timestamptz(6)
+  providerAckAt     DateTime?             @map("provider_ack_at") @db.Timestamptz(6)
+
+  alertRecipient AlertRecipient @relation(fields: [alertRecipientId], references: [id], onDelete: Cascade)
+
+  @@index([alertRecipientId, attemptNumber])
+  @@map("alert_delivery_attempts")
+}
+
+model Journey {
+  id                          String                                   @id @default(uuid()) @db.Uuid
+  userId                      String                                   @map("user_id") @db.Uuid
+  title                       String                                   @db.VarChar(120)
+  startLabelEncrypted         String? @map("start_label_encrypted")
+  notifyOnMissed              Boolean @default(false) @map("notify_on_missed")
+  destinationLabelEncrypted   String                                   @map("destination_label_encrypted")
+  destinationPoint            Unsupported("geography(Point, 4326)")?   @map("destination_point")
+  arrivalRadiusMeters         Int                                      @default(150) @map("arrival_radius_meters")
+  status                      JourneyStatus                            @default(PLANNED)
+  shareLocationEnabled        Boolean                                  @default(false) @map("share_location_enabled")
+  checkinIntervalMinutes      Int                                      @default(15) @map("checkin_interval_minutes")
+  keyVersion                  Int                                      @default(1) @map("key_version")
+  startedAt                   DateTime?                                @map("started_at") @db.Timestamptz(6)
+  expectedArrivalAt           DateTime                                 @map("expected_arrival_at") @db.Timestamptz(6)
+  nextCheckinDueAt            DateTime?                                @map("next_checkin_due_at") @db.Timestamptz(6)
+  endedAt                     DateTime?                                @map("ended_at") @db.Timestamptz(6)
+  createdAt                   DateTime                                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                   DateTime                                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contacts  JourneyContact[]
+  checkins  JourneyCheckin[]
+  locations JourneyLocation[]
+  sosAlerts SosAlert[]
+
+  @@index([userId, status])
+  @@index([nextCheckinDueAt])
+  @@map("journeys")
+}
+
+model JourneyContact {
+  journeyId String @map("journey_id") @db.Uuid
+  contactId String @map("contact_id") @db.Uuid
+  journey Journey @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  contact TrustedContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  @@id([journeyId, contactId])
+  @@index([contactId])
+  @@map("journey_contacts")
+}
+
+model JourneyCheckin {
+  id            String        @id @default(uuid()) @db.Uuid
+  journeyId     String        @map("journey_id") @db.Uuid
+  status        CheckinStatus @default(SCHEDULED)
+  scheduledAt   DateTime      @map("scheduled_at") @db.Timestamptz(6)
+  respondedAt   DateTime?     @map("responded_at") @db.Timestamptz(6)
+  escalatedAt   DateTime?     @map("escalated_at") @db.Timestamptz(6)
+  noteEncrypted String?       @map("note_encrypted")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  journey Journey @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+
+  @@index([journeyId, scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("journey_checkins")
+}
+
+model JourneyLocation {
+  id                   String   @id @default(uuid()) @db.Uuid
+  journeyId            String   @map("journey_id") @db.Uuid
+  coordinatesEncrypted String   @map("coordinates_encrypted")
+  accuracyMeters       Int?     @map("accuracy_meters")
+  keyVersion           Int      @default(1) @map("key_version")
+  capturedAt           DateTime @default(now()) @map("captured_at") @db.Timestamptz(6)
+  purgeAfterAt         DateTime @map("purge_after_at") @db.Timestamptz(6)
+
+  journey Journey @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+
+  @@index([journeyId, capturedAt(sort: Desc)])
+  @@index([purgeAfterAt])
+  @@map("journey_locations")
+}
+
+model SupportOrganization {
+  id                 String                                 @id @default(uuid()) @db.Uuid
+  nameEn             String                                 @map("name_en") @db.VarChar(180)
+  nameAm             String?                                @map("name_am") @db.VarChar(180)
+  nameOm             String?                                @map("name_om") @db.VarChar(180)
+  category           SupportCategory
+  descriptionEn      String                                 @map("description_en")
+  descriptionAm      String?                                @map("description_am")
+  descriptionOm      String?                                @map("description_om")
+  city               String                                 @default("Addis Ababa") @db.VarChar(100)
+  subCity            String?                                @map("sub_city") @db.VarChar(100)
+  addressText        String                                 @map("address_text")
+  location           Unsupported("geography(Point, 4326)")? @map("location")
+  phoneNumbers       String[]                               @map("phone_numbers")
+  email              String?                                @db.VarChar(180)
+  website            String?                                @db.VarChar(255)
+  languagesSupported Locale[]                               @map("languages_supported")
+  operatingHours     String?                                @map("operating_hours") @db.VarChar(160)
+  verificationStatus VerificationStatus                     @default(UNVERIFIED) @map("verification_status")
+  lastVerifiedAt     DateTime?                              @map("last_verified_at") @db.Timestamptz(6)
+  isDemoEntry        Boolean                                @default(false) @map("is_demo_entry")
+  isActive           Boolean                                @default(true) @map("is_active")
+  createdAt          DateTime                               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  services      SupportService[]
+  verifications OrganizationVerification[]
+
+  @@index([category, verificationStatus, isActive])
+  @@index([city, subCity])
+  @@map("support_organizations")
+}
+
+model SupportService {
+  id                  String  @id @default(uuid()) @db.Uuid
+  organizationId      String  @map("organization_id") @db.Uuid
+  serviceType         String  @map("service_type") @db.VarChar(80)
+  titleEn             String  @map("title_en") @db.VarChar(160)
+  titleAm             String? @map("title_am") @db.VarChar(160)
+  titleOm             String? @map("title_om") @db.VarChar(160)
+  isFree              Boolean @default(true) @map("is_free")
+  requiresAppointment Boolean @default(false) @map("requires_appointment")
+
+  organization SupportOrganization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("support_services")
+}
+
+model OrganizationVerification {
+  id                String             @id @default(uuid()) @db.Uuid
+  organizationId    String             @map("organization_id") @db.Uuid
+  administratorId   String?            @map("administrator_id") @db.Uuid
+  previousStatus    VerificationStatus @map("previous_status")
+  newStatus         VerificationStatus @map("new_status")
+  verificationNotes String             @map("verification_notes")
+  evidenceReference String?            @map("evidence_reference") @db.VarChar(255)
+  verifiedAt        DateTime           @default(now()) @map("verified_at") @db.Timestamptz(6)
+
+  organization  SupportOrganization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  administrator Administrator?      @relation(fields: [administratorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, verifiedAt(sort: Desc)])
+  @@map("organization_verifications")
+}
+
+model Notification {
+  id             String               @id @default(uuid()) @db.Uuid
+  userId         String               @map("user_id") @db.Uuid
+  category       NotificationCategory
+  channel        NotificationChannel
+  status         NotificationStatus   @default(QUEUED)
+  titleKey       String               @map("title_key") @db.VarChar(120)
+  bodyKey        String               @map("body_key") @db.VarChar(120)
+  templateParams Json?                @map("template_params")
+  providerName   String?              @map("provider_name") @db.VarChar(60)
+  failureReason  String?              @map("failure_reason") @db.VarChar(255)
+  readAt         DateTime?            @map("read_at") @db.Timestamptz(6)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id                 String               @id @default(uuid()) @db.Uuid
+  userId             String               @map("user_id") @db.Uuid
+  category           NotificationCategory
+  inAppEnabled       Boolean              @default(true) @map("in_app_enabled")
+  emailEnabled       Boolean              @default(true) @map("email_enabled")
+  smsEnabled         Boolean              @default(true) @map("sms_enabled")
+  pushEnabled        Boolean              @default(false) @map("push_enabled")
+  neutralPreviewOnly Boolean              @default(true) @map("neutral_preview_only")
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+  @@map("notification_preferences")
+}
+
+model UserConsent {
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String      @map("user_id") @db.Uuid
+  consentType   ConsentType @map("consent_type")
+  policyVersion String      @map("policy_version") @db.VarChar(32)
+  granted       Boolean
+  ipPrefix      String?     @map("ip_prefix") @db.VarChar(64)
+  grantedAt     DateTime    @default(now()) @map("granted_at") @db.Timestamptz(6)
+  revokedAt     DateTime?   @map("revoked_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consentType, grantedAt(sort: Desc)])
+  @@map("user_consents")
+}
+
+model PrivacySettings {
+  id                     String   @id @default(uuid()) @db.Uuid
+  userId                 String   @unique @map("user_id") @db.Uuid
+  allowLocationInSos     Boolean  @default(false) @map("allow_location_in_sos")
+  allowLocationInJourney Boolean  @default(false) @map("allow_location_in_journey")
+  discreetModeEnabled    Boolean  @default(false) @map("discreet_mode_enabled")
+  locationRetentionHours Int      @default(24) @map("location_retention_hours")
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("privacy_settings")
+}
+
+model DataExportRequest {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  status    DataExportStatus @default(PENDING)
+  objectKey String?          @map("object_key") @db.VarChar(255)
+  expiresAt DateTime?        @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("data_export_requests")
+}
+
+model SubscriptionPlan {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique @db.VarChar(50)
+  nameEn        String   @map("name_en") @db.VarChar(100)
+  nameAm        String?  @map("name_am") @db.VarChar(100)
+  nameOm        String?  @map("name_om") @db.VarChar(100)
+  priceEtb      Int      @map("price_etb")
+  durationDays  Int?     @map("duration_days")
+  featureLimits Json     @map("feature_limits")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  subscriptions Subscription[]
+
+  @@map("subscription_plans")
+}
+
+model Subscription {
+  id                      String             @id @default(uuid()) @db.Uuid
+  userId                  String             @map("user_id") @db.Uuid
+  planId                  String             @map("plan_id") @db.Uuid
+  status                  SubscriptionStatus @default(ACTIVE)
+  provider                PaymentProvider    @default(SANDBOX)
+  providerSubscriptionRef String?            @map("provider_subscription_ref") @db.VarChar(120)
+  currentPeriodStart      DateTime           @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd        DateTime?          @map("current_period_end") @db.Timestamptz(6)
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+  transactions PaymentTransaction[]
+
+  @@index([userId, status])
+  @@map("subscriptions")
+}
+
+model PaymentTransaction {
+  id             String                   @id @default(uuid()) @db.Uuid
+  userId         String?                  @map("user_id") @db.Uuid
+  subscriptionId String?                  @map("subscription_id") @db.Uuid
+  idempotencyKey String                   @unique @map("idempotency_key") @db.VarChar(120)
+  provider       PaymentProvider          @default(SANDBOX)
+  providerTxRef  String?                  @map("provider_tx_ref") @db.VarChar(120)
+  amountEtb      Int                      @map("amount_etb")
+  currency       String                   @default("ETB") @db.VarChar(8)
+  status         PaymentTransactionStatus @default(INITIATED)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("payment_transactions")
+}
+
+model Administrator {
+  id                 String      @id @default(uuid()) @db.Uuid
+  email              String      @unique @db.VarChar(180)
+  fullName           String      @map("full_name") @db.VarChar(140)
+  passwordHash       String      @map("password_hash")
+  mfaSecretEncrypted String?     @map("mfa_secret_encrypted")
+  mfaEnabled         Boolean     @default(false) @map("mfa_enabled")
+  status             AdminStatus @default(ACTIVE)
+  lastLoginAt        DateTime?   @map("last_login_at") @db.Timestamptz(6)
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  roles         AdministratorRole[]
+  verifications OrganizationVerification[]
+
+  @@map("administrators")
+}
+
+model Role {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique @db.VarChar(60)
+  description  String   @db.VarChar(255)
+  isSystemRole Boolean  @default(false) @map("is_system_role")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  administrators AdministratorRole[]
+  permissions    RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String @id @default(uuid()) @db.Uuid
+  code        String @unique @db.VarChar(80)
+  module      String @db.VarChar(50)
+  description String @db.VarChar(255)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model AdministratorRole {
+  administratorId String   @map("administrator_id") @db.Uuid
+  roleId          String   @map("role_id") @db.Uuid
+  assignedAt      DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  administrator Administrator @relation(fields: [administratorId], references: [id], onDelete: Cascade)
+  role          Role          @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([administratorId, roleId])
+  @@map("administrator_roles")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model AuditLog {
+  id              String    @id @default(uuid()) @db.Uuid
+  actorType       ActorType @map("actor_type")
+  actorId         String?   @map("actor_id") @db.Uuid
+  action          String    @db.VarChar(100)
+  targetType      String    @map("target_type") @db.VarChar(60)
+  targetId        String?   @map("target_id") @db.Uuid
+  metadataRedacted Json?    @map("metadata_redacted")
+  ipPrefix        String?   @map("ip_prefix") @db.VarChar(64)
+  requestId       String?   @map("request_id") @db.VarChar(64)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([actorType, actorId, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}

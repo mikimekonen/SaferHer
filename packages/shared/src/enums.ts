@@ -1,0 +1,182 @@
+export enum SupportedLocale {
+  EN = 'en',
+  AM = 'am',
+  OM = 'om',
+}
+
+export enum PrincipalType {
+  USER = 'USER',
+  ADMIN = 'ADMIN',
+}
+
+export enum ClientPlatform {
+  WEB = 'web',
+  MOBILE = 'mobile',
+}
+
+export enum AccountStatus {
+  PENDING_VERIFICATION = 'PENDING_VERIFICATION',
+  ACTIVE = 'ACTIVE',
+  SUSPENDED = 'SUSPENDED',
+  DELETED = 'DELETED',
+}
+
+export enum SosAlertStatus {
+  ARMED = 'ARMED',
+  CREATED = 'CREATED',
+  QUEUED = 'QUEUED',
+  DISPATCHING = 'DISPATCHING',
+  SUBMITTED = 'SUBMITTED',
+  PROVIDER_ACCEPTED = 'PROVIDER_ACCEPTED',
+  DELIVERED = 'DELIVERED',
+  PARTIALLY_DELIVERED = 'PARTIALLY_DELIVERED',
+  FAILED = 'FAILED',
+  CANCELLED = 'CANCELLED',
+  RESOLVED = 'RESOLVED',
+}
+
+export enum SosTriggerMode {
+  HOLD_BUTTON = 'HOLD_BUTTON',
+  KEYBOARD_CONFIRM = 'KEYBOARD_CONFIRM',
+  MISSED_CHECKIN = 'MISSED_CHECKIN',
+}
+
+export enum SosSource {
+  WEB = 'WEB',
+  WEB_OFFLINE_SYNC = 'WEB_OFFLINE_SYNC',
+  MOBILE = 'MOBILE',
+  JOURNEY_ESCALATION = 'JOURNEY_ESCALATION',
+}
+
+export enum AlertRecipientStatus {
+  PENDING = 'PENDING',
+  QUEUED = 'QUEUED',
+  SUBMITTED = 'SUBMITTED',
+  PROVIDER_ACCEPTED = 'PROVIDER_ACCEPTED',
+  DELIVERED = 'DELIVERED',
+  FAILED = 'FAILED',
+  OPTED_OUT = 'OPTED_OUT',
+}
+
+export enum DeliveryAttemptStatus {
+  INITIATED = 'INITIATED',
+  SUBMITTED = 'SUBMITTED',
+  PROVIDER_ACCEPTED = 'PROVIDER_ACCEPTED',
+  DELIVERED = 'DELIVERED',
+  FAILED = 'FAILED',
+}
+
+export enum NotificationChannel {
+  IN_APP = 'IN_APP',
+  EMAIL = 'EMAIL',
+  SMS = 'SMS',
+  PUSH = 'PUSH',
+}
+
+export enum NotificationCategory {
+  SOS = 'SOS',
+  JOURNEY = 'JOURNEY',
+  CONTACT_VERIFICATION = 'CONTACT_VERIFICATION',
+  SECURITY = 'SECURITY',
+  ACCOUNT = 'ACCOUNT',
+}
+
+export enum ContactVerificationStatus {
+  PENDING_VERIFICATION = 'PENDING_VERIFICATION',
+  VERIFIED = 'VERIFIED',
+  EXPIRED = 'EXPIRED',
+  OPTED_OUT = 'OPTED_OUT',
+}
+
+export enum JourneyStatus {
+  PLANNED = 'PLANNED',
+  ACTIVE = 'ACTIVE',
+  CHECKIN_OVERDUE = 'CHECKIN_OVERDUE',
+  ESCALATED = 'ESCALATED',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum CheckinStatus {
+  SCHEDULED = 'SCHEDULED',
+  REMINDED = 'REMINDED',
+  CONFIRMED = 'CONFIRMED',
+  MISSED = 'MISSED',
+  ESCALATED = 'ESCALATED',
+}
+
+export enum SupportCategory {
+  SHELTER = 'SHELTER',
+  LEGAL_AID = 'LEGAL_AID',
+  MEDICAL = 'MEDICAL',
+  COUNSELING = 'COUNSELING',
+  HOTLINE = 'HOTLINE',
+  COMMUNITY_SUPPORT = 'COMMUNITY_SUPPORT',
+}
+
+export enum VerificationStatus {
+  UNVERIFIED = 'UNVERIFIED',
+  PENDING_REVIEW = 'PENDING_REVIEW',
+  VERIFIED = 'VERIFIED',
+  SUSPENDED = 'SUSPENDED',
+}
+
+export enum ConsentType {
+  TERMS_AND_PRIVACY = 'TERMS_AND_PRIVACY',
+  AGE_18_PLUS_CONFIRMATION = 'AGE_18_PLUS_CONFIRMATION',
+  LOCATION_SHARING_SOS = 'LOCATION_SHARING_SOS',
+  LOCATION_SHARING_JOURNEY = 'LOCATION_SHARING_JOURNEY',
+  TRUSTED_CONTACT_DISPATCH = 'TRUSTED_CONTACT_DISPATCH',
+}
+
+export enum SubscriptionPlanCode {
+  FREE = 'FREE',
+  PREMIUM_MONTHLY = 'PREMIUM_MONTHLY',
+  PREMIUM_SIX_MONTH = 'PREMIUM_SIX_MONTH',
+  PREMIUM_ANNUAL = 'PREMIUM_ANNUAL',
+}
+
+export enum SubscriptionStatus {
+  ACTIVE = 'ACTIVE',
+  PENDING = 'PENDING',
+  PAST_DUE = 'PAST_DUE',
+  CANCELLED = 'CANCELLED',
+  EXPIRED = 'EXPIRED',
+}
+
+export enum PaymentProvider {
+  SANDBOX = 'SANDBOX',
+  CHAPA = 'CHAPA',
+  TELEBIRR = 'TELEBIRR',
+}
+
+export enum PaymentTransactionStatus {
+  INITIATED = 'INITIATED',
+  PENDING = 'PENDING',
+  SUCCEEDED = 'SUCCEEDED',
+  FAILED = 'FAILED',
+  REFUNDED = 'REFUNDED',
+}
+
+export enum AdminRoleCode {
+  SUPER_ADMIN = 'SUPER_ADMIN',
+  DIRECTORY_MODERATOR = 'DIRECTORY_MODERATOR',
+  SUPPORT_AGENT = 'SUPPORT_AGENT',
+  OPERATIONS_ANALYST = 'OPERATIONS_ANALYST',
+  CONTENT_EDITOR = 'CONTENT_EDITOR',
+}
+
+export enum AdminPermission {
+  DIRECTORY_READ = 'directory:read',
+  DIRECTORY_WRITE = 'directory:write',
+  DIRECTORY_VERIFY = 'directory:verify',
+  DIRECTORY_SUSPEND = 'directory:suspend',
+  CONTENT_MANAGE = 'content:manage',
+  SUPPORT_READ_USER_META = 'support:read_user_meta',
+  SUPPORT_MANAGE_ACCOUNT = 'support:manage_account',
+  ANALYTICS_READ_AGGREGATED = 'analytics:read_aggregated',
+  ADMIN_MANAGE_STAFF = 'admin:manage_staff',
+  ADMIN_MANAGE_ROLES = 'admin:manage_roles',
+  AUDIT_READ = 'audit:read',
+  PLATFORM_CONFIGURE = 'platform:configure',
+}

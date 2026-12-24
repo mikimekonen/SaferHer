@@ -1,0 +1,84 @@
+name: SafeHer CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4-alpine
+        env:
+          POSTGRES_USER: safeher_test
+          POSTGRES_PASSWORD: safeher_test_password
+          POSTGRES_DB: safeher_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U safeher_test -d safeher_test_db"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      SAFEHER_TEST_DATABASE: "1"
+      DATABASE_URL: postgresql://safeher_test:safeher_test_password@localhost:5432/safeher_test_db?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-test-jwt-access-secret-minimum-64-characters-long-hex-0123456789abcdef
+      JWT_REFRESH_SECRET: ci-test-jwt-refresh-secret-minimum-64-characters-long-hex-0123456789abcdef
+      ADMIN_JWT_ACCESS_SECRET: ci-test-admin-jwt-secret-minimum-64-characters-long-hex-0123456789abcdef
+      DATA_ENCRYPTION_KEY_V1: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      CURRENT_ENCRYPTION_KEY_VERSION: "1"
+      BLIND_INDEX_HMAC_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
+      ALLOWED_ORIGINS: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared workspace packages
+        run: npm run build:packages
+
+      - name: Validate Prisma schema & generate client
+        run: npm run prisma:validate --workspace=@safeher/api && npm run prisma:generate --workspace=@safeher/api
+
+      - name: Run database migrations & seed
+        run: npm run prisma:migrate:deploy --workspace=@safeher/api && npm run prisma:seed --workspace=@safeher/api
+
+      - name: Typecheck & Lint
+        run: npm run typecheck && npm run lint
+
+      - name: Run tests
+        run: npm test && npm run test:integration --workspace=@safeher/api
+
+      - name: Build applications
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser tests
+        run: npm run test:e2e --workspace=@safeher/web

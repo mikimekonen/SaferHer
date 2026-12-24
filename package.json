@@ -1,0 +1,23 @@
+{
+  "name": "safeher-ethiopia",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build:packages": "npm run build --workspace=@safeher/shared --workspace=@safeher/i18n",
+    "build": "npm run build:packages && npm run build --workspace=@safeher/api --workspace=@safeher/web",
+    "typecheck": "npm run typecheck --workspace=@safeher/shared --workspace=@safeher/i18n --workspace=@safeher/api --workspace=@safeher/web",
+    "lint": "npm run lint --workspace=@safeher/shared --workspace=@safeher/i18n --workspace=@safeher/api --workspace=@safeher/web",
+    "test": "npm run test --workspace=@safeher/api",
+    "dev:api": "npm run start:dev --workspace=@safeher/api",
+    "dev:web": "npm run dev --workspace=@safeher/web"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}

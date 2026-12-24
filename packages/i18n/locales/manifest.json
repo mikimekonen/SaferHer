@@ -1,0 +1,41 @@
+{
+  "locales": {
+    "en": {
+      "label": "English",
+      "nativeName": "English",
+      "script": "Latin",
+      "humanReviewed": true,
+      "reviewStatus": "approved_source"
+    },
+    "am": {
+      "label": "Amharic",
+      "nativeName": "አማርኛ",
+      "script": "Ethiopic",
+      "humanReviewed": false,
+      "reviewStatus": "pending_qualified_speaker_review",
+      "safetyCriticalNamespaces": [
+        "sos",
+        "landing.boundaryTitle",
+        "common.adultsOnlyNotice",
+        "auth.acceptTermsLabel",
+        "auth.confirmAdultLabel",
+        "app.deleteAccountWarning"
+      ]
+    },
+    "om": {
+      "label": "Afaan Oromo",
+      "nativeName": "Afaan Oromoo",
+      "script": "Latin (Qubee)",
+      "humanReviewed": false,
+      "reviewStatus": "pending_qualified_speaker_review",
+      "safetyCriticalNamespaces": [
+        "sos",
+        "landing.boundaryTitle",
+        "common.adultsOnlyNotice",
+        "auth.acceptTermsLabel",
+        "auth.confirmAdultLabel",
+        "app.deleteAccountWarning"
+      ]
+    }
+  }
+}
