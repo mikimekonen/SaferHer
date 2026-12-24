@@ -9,6 +9,7 @@ const base64Key32 = z
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  APP_ENV: z.enum(['development', 'test', 'staging', 'production']).optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   APP_BASE_URL: z.string().url().default('http://localhost:3000'),
   POLICY_VERSION: z.string().min(1).default('2026-12-v1'),
@@ -57,6 +58,19 @@ export function validateEnv(rawEnv: Record<string, unknown>): AppEnv {
     throw new Error(`Invalid environment configuration: ${formatted}`);
   }
 
+  if (parsed.data.APP_ENV === 'staging') {
+    const env = parsed.data;
+    const origins = env.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim());
+    if (env.NODE_ENV !== 'production' || !env.COOKIE_SECURE || env.ENABLE_SWAGGER ||
+        env.NOTIFICATION_MODE !== 'sandbox' || env.PAYMENT_PROVIDER_MODE !== 'sandbox' ||
+        !env.APP_BASE_URL.startsWith('https://') || origins.some((origin) => !origin.startsWith('https://') || origin.includes('*'))) {
+      throw new Error('Staging requires production runtime, secure cookies, HTTPS origins, disabled Swagger and sandbox providers');
+    }
+    if (origins.length !== 1 || origins[0] !== new URL(env.APP_BASE_URL).origin) {
+      throw new Error('Staging ALLOWED_ORIGINS must match APP_BASE_URL origin');
+    }
+  }
+
   if (parsed.data.NODE_ENV === 'production') {
     if (parsed.data.JWT_ACCESS_SECRET.length < 64) {
       throw new Error('Production JWT_ACCESS_SECRET must be at least 64 characters');
@@ -67,7 +81,7 @@ export function validateEnv(rawEnv: Record<string, unknown>): AppEnv {
     if (!parsed.data.COOKIE_SECURE) {
       throw new Error('Production COOKIE_SECURE must be true');
     }
-    if (parsed.data.NOTIFICATION_MODE === 'sandbox') {
+    if (parsed.data.NOTIFICATION_MODE === 'sandbox' && parsed.data.APP_ENV !== 'staging') {
       throw new Error('Production notifications cannot use sandbox mode');
     }
   }
