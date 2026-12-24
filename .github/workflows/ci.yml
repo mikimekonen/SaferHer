@@ -82,3 +82,10 @@ jobs:
 
       - name: Run browser tests
         run: npm run test:e2e --workspace=@safeher/web
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit development dependencies
+        if: always()
+        run: npm audit --audit-level=high
