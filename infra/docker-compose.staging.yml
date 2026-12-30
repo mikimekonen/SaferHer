@@ -1,0 +1,81 @@
+name: safeher-staging
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    environment:
+      POSTGRES_USER: safeher_stage
+      POSTGRES_DB: safeher_stage
+      POSTGRES_PASSWORD: ${STAGE_DB_PASSWORD:?Set STAGE_DB_PASSWORD}
+    volumes:
+      - stage_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safeher_stage -d safeher_stage"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${STAGE_REDIS_PASSWORD:?Set STAGE_REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --maxmemory-policy noeviction"]
+    volumes:
+      - stage_redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    env_file: ${STAGE_API_ENV_FILE:?Set STAGE_API_ENV_FILE to an absolute path}
+    command: ["sh", "-c", "node apps/api/scripts/staging-preflight.cjs && npm run prisma:migrate:deploy --workspace=@safeher/api"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    env_file: ${STAGE_API_ENV_FILE:?Set STAGE_API_ENV_FILE to an absolute path}
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 8s
+      retries: 10
+    restart: unless-stopped
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: ${STAGE_PUBLIC_URL:?Set STAGE_PUBLIC_URL}
+        NEXT_PUBLIC_API_BASE_URL: ${STAGE_PUBLIC_URL:?Set STAGE_PUBLIC_URL}/api/v1
+        NEXT_PUBLIC_ENV_LABEL: STAGING
+    environment:
+      INTERNAL_API_BASE_URL: http://api:4000/api/v1
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/en').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 8s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  stage_pgdata:
+  stage_redisdata:

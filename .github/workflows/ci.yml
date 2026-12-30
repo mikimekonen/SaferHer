@@ -2,9 +2,12 @@ name: SafeHer CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/staging-infrastructure-verification]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   quality-and-tests:
@@ -82,3 +85,10 @@ jobs:
 
       - name: Run browser tests
         run: npm run test:e2e --workspace=@safeher/web
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit development dependencies
+        if: always()
+        run: npm audit --audit-level=high
