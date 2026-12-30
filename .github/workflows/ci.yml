@@ -2,9 +2,12 @@ name: SafeHer CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/staging-infrastructure-verification]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   quality-and-tests:
